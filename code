@@ -1,0 +1,54 @@
+function sendClubCartEmails() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("PLACE SHEET NAME HERE");
+  if (!sheet) {
+    Logger.log("Sheet not found!");
+    return;
+  }
+
+  var data = sheet.getDataRange().getValues();
+  var headers = data[0];
+  var rows = data.slice(1);
+
+  var subjectTemplate = "PLACE SUBJECT TEXT HERE";
+  var bodyTemplate = "Hi {{ CLUB_NAME }},\n\n" +
+    "PLACE INTRO TEXT HERE\n\n" +
+    "PLACE PLATFORM DESCRIPTION HERE\n\n" +
+    "{{ CLUB_NAME }} PLACE CLUB-SPECIFIC INFO HERE\n\n" +
+    "PLACE PARTNERSHIP / SOCIAL PROOF TEXT HERE\n\n" +
+    "PLACE MEETING REQUEST TEXT HERE\n\n" +
+    "Best regards,\n" +
+    "PLACE YOUR NAME HERE\n" +
+    "PLACE TITLE HERE\n" +
+    "PLACE EMAIL HERE | PLACE WEBSITE HERE | PLACE PHONE HERE";
+
+  rows.forEach(function(row) {
+    var rowData = {};
+    headers.forEach(function(header, i) {
+      rowData[header] = row[i];
+    });
+
+    var email = rowData["Email"];
+    if (!email || !email.includes("@")) {
+      Logger.log("Skipping invalid email: " + email);
+      return;
+    }
+
+    // Replace placeholders with actual club data
+    var subject = subjectTemplate.replace(/{{\s*(\w+)\s*}}/g, (_, key) => rowData[key] || "");
+
+    // Build HTML body with line breaks and paragraphs
+    var htmlBody = bodyTemplate
+      .replace(/{{\s*(\w+)\s*}}/g, (_, key) => rowData[key] || "")
+      .split("\n\n") // separate paragraphs
+      .map(para => para.split("\n").join("<br>")) // single-line breaks
+      .map(para => `<p>${para}</p>`) // wrap each paragraph in <p>
+      .join("")
+      .replace(/PLACE WEBSITE HERE/g, '<a href="https://www.PLACE-WEBSITE-HERE.com">PLACE WEBSITE HERE</a>');
+
+    // Send email through Gmail
+    GmailApp.sendEmail(email, subject, "Your email client does not support HTML.", {
+      cc: rowData["CC"] || "",
+      htmlBody: htmlBody
+    });
+  });
+}
